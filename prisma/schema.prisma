@@ -1,0 +1,506 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  UNIVERSITY
+  INSTITUTE
+  FACULTY
+  STUDENT
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  emailVerified DateTime?
+  image         String?
+  role          Role      @default(STUDENT)
+  phone         String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student    Student?
+  faculty    Faculty?
+  institute  InstituteProfile?
+  university UniversityProfile?
+
+  sessions   Session[]
+  accounts   Account[]
+  auditLogs  AuditLog[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model AcademicSession {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses     Course[]
+  enrollments Enrollment[]
+}
+
+model Course {
+  id              String   @id @default(cuid())
+  name            String
+  code            String   @unique
+  description     String?
+  level           String   // Beginner, Intermediate, Advanced
+  duration        String
+  fee             Float
+  genre           String?
+  isActive        Boolean  @default(true)
+  academicSessionId String?
+  academicSession AcademicSession? @relation(fields: [academicSessionId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  semesters     Semester[]
+  enrollments   Enrollment[]
+  examSettings  ExamSetting[]
+}
+
+model Semester {
+  id         String   @id @default(cuid())
+  name       String
+  courseId    String
+  course     Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order      Int
+  startDate  DateTime?
+  endDate    DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  subjects        Subject[]
+  enrollments     Enrollment[]
+  exams           Exam[]
+  examApplications ExamApplication[]
+}
+
+model Subject {
+  id         String   @id @default(cuid())
+  name       String
+  code       String   @unique
+  credits    Int      @default(0)
+  semesterId  String
+  semester   Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  assessments Assessment[]
+  practicals  PracticalEvaluation[]
+}
+
+model Enrollment {
+  id              String   @id @default(cuid())
+  studentId       String
+  courseId         String
+  semesterId       String?
+  academicSessionId String?
+  status          String   @default("ACTIVE") // ACTIVE, COMPLETED, DROPPED
+  enrolledAt      DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student         Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course           Course       @relation(fields: [courseId], references: [id])
+  semester        Semester?    @relation(fields: [semesterId], references: [id])
+  academicSession AcademicSession? @relation(fields: [academicSessionId], references: [id])
+
+  @@unique([studentId, courseId, semesterId])
+}
+
+model Student {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth   DateTime?
+  address       String?
+  photoUrl      String?
+  enrollmentNo  String   @unique
+  batch         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrollments      Enrollment[]
+  examApplications ExamApplication[]
+  documents        Document[]
+  attendances      Attendance[]
+  results          Result[]
+  certificates     Certificate[]
+  assessments      Assessment[]
+  practicalEvals   PracticalEvaluation[]
+  fees             Fee[]
+  instituteVerifications InstituteVerification[]
+  instituteRemarks InstituteRemark[]
+  examRecommendations ExamModeRecommendation[]
+  universityApprovals UniversityApproval[]
+}
+
+model Faculty {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeId String   @unique
+  department String?
+  specializaion String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  assessments      Assessment[]
+  practicalEvals   PracticalEvaluation[]
+  attendances      Attendance[]
+}
+
+model InstituteProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instituteName String @default("ROAN Guitar Academy")
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  verifications InstituteVerification[]
+  remarks       InstituteRemark[]
+  examRecommendations ExamModeRecommendation[]
+}
+
+model UniversityProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  approvals         UniversityApproval[]
+  resultApprovals   ResultApproval[]
+  certificateApprovals CertificateApproval[]
+}
+
+model ExamSetting {
+  id              String   @id @default(cuid())
+  courseId         String
+  course          Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name            String
+  examDate        DateTime?
+  formDeadline    DateTime?
+  fee             Float    @default(0)
+  isActive        Boolean  @default(true)
+  examType        String   @default("SEMESTER") // SEMESTER, PRACTICAL, THEORY
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  applications ExamApplication[]
+}
+
+model ExamApplication {
+  id              String   @id @default(cuid())
+  studentId       String
+  examSettingId    String
+  semesterId       String?
+  status          String   @default("APPLIED") // APPLIED -> INSTITUTE_VERIFIED -> UNIVERSITY_APPROVED -> RESULT_DECLARED
+  submittedAt     DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student          Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  examSetting      ExamSetting  @relation(fields: [examSettingId], references: [id])
+  semester         Semester?    @relation(fields: [semesterId], references: [id])
+
+  @@unique([studentId, examSettingId])
+}
+
+model Exam {
+  id             String   @id @default(cuid())
+  semesterId     String
+  semester       Semester @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  name           String
+  examDate       DateTime?
+  totalMarks     Int
+  passingMarks   Int
+  type           String   @default("THEORY") // THEORY, PRACTICAL
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  results Result[]
+}
+
+model Result {
+  id        String   @id @default(cuid())
+  studentId String
+  examId    String
+  marks     Float?
+  grade     String?
+  status    String   @default("PENDING") // PENDING, PASS, FAIL
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, examId])
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  studentId String
+  facultyId String?
+  date      DateTime
+  status    String   // PRESENT, ABSENT, LEAVE
+  markedBy  String?
+  isVerified Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  faculty Faculty? @relation(fields: [facultyId], references: [id])
+}
+
+model Assessment {
+  id          String   @id @default(cuid())
+  subjectId    String
+  facultyId   String
+  studentId   String
+  marks       Float
+  maxMarks    Float
+  type        String   @default("INTERNAL") // INTERNAL, MIDTERM, FINAL
+  remarks     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  faculty Faculty @relation(fields: [facultyId], references: [id])
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, studentId, type])
+}
+
+model PracticalEvaluation {
+  id          String   @id @default(cuid())
+  subjectId    String
+  facultyId   String
+  studentId   String
+  score       Float
+  maxScore    Float
+  skillSet    String?
+  remarks     String?
+  evaluatedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  faculty Faculty @relation(fields: [facultyId], references: [id])
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  studentId String
+  type      String   // ID_PROOF, PHOTO, CERTIFICATE, OTHER
+  fileName  String
+  fileUrl   String
+  fileSize  Int?
+  mimeType  String?
+  isVerified Boolean @default(false)
+  verifiedBy String?
+  remarks   String?
+  uploadedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Certificate {
+  id            String   @id @default(cuid())
+  studentId     String
+  name          String
+  type          String   // COURSE_COMPLETION, MERIT, PARTICIPATION
+  issueDate     DateTime @default(now())
+  certificateId String   @unique
+  qrCode        String?
+  isApproved    Boolean  @default(false)
+  pdfUrl        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  certificateApprovals CertificateApproval[]
+}
+
+model Fee {
+  id         String   @id @default(cuid())
+  studentId  String
+  enrollmentId String?
+  amount     Float
+  status     String   @default("PENDING") // PENDING, CLEARED, PARTIAL
+  dueDate    DateTime?
+  paidAt     DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  category  String   @default("GENERAL") // GENERAL, EXAM, FEE, EVENT, HOLIDAY
+  targetRole Role?
+  targetUserId String?
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AcademicEvent {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  eventDate   DateTime
+  eventType   String   // EXAM, HOLIDAY, EVENT, DEADLINE
+  isHoliday   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model InstituteVerification {
+  id              String   @id @default(cuid())
+  instituteId     String
+  studentId       String
+  type            String   // DOCUMENT, ATTENDANCE, FEE
+  status          String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  remarks         String?
+  verifiedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  institute InstituteProfile @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+model InstituteRemark {
+  id          String   @id @default(cuid())
+  instituteId String
+  studentId   String
+  remark      String
+  createdAt   DateTime @default(now())
+
+  institute InstituteProfile @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+model ExamModeRecommendation {
+  id          String   @id @default(cuid())
+  instituteId String
+  studentId   String
+  mode        String   // ONLINE, OFFLINE
+  reason      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  institute InstituteProfile @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([instituteId, studentId])
+}
+
+model UniversityApproval {
+  id          String   @id @default(cuid())
+  universityId String
+  studentId   String
+  applicationId String?
+  type        String   // APPLICATION, RESULT, CERTIFICATE
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  comments    String?
+  approvedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  university UniversityProfile @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+model ResultApproval {
+  id          String   @id @default(cuid())
+  universityId String
+  examId      String
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  comments    String?
+  approvedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  university UniversityProfile @relation(fields: [universityId], references: [id], onDelete: Cascade)
+}
+
+model CertificateApproval {
+  id            String   @id @default(cuid())
+  universityId  String
+  certificateId String
+  status        String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  comments      String?
+  approvedAt    DateTime?
+  createdAt     DateTime @default(now())
+
+  university  UniversityProfile @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  certificate Certificate       @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
