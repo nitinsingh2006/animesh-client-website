@@ -1,32 +1,45 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { logError, requireApiRole } from "@/lib/api"
 
 export async function GET(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { session, error } = await requireApiRole(["STUDENT"])
+  if (error) return error
 
   const { searchParams } = new URL(req.url)
   const month = searchParams.get("month")
   const year = searchParams.get("year")
 
   try {
-    const student = await prisma.student.findUnique({ where: { userId: session.user.id } })
-    if (!student) return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    const student = await prisma.student.findUnique({
+      where: { userId: session.user.id },
+      select: { id: true },
+    })
+    if (!student) {
+      return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    }
 
-    const where: { studentId: string; date?: { gte: Date; lt: Date } } = { studentId: student.id }
+    const where: Record<string, unknown> = { studentId: student.id }
     if (month && year) {
-      const m = parseInt(month) - 1
-      const y = parseInt(year)
-      where.date = {
-        gte: new Date(y, m, 1),
-        lt: new Date(y, m + 1, 1),
+      const m = parseInt(month, 10) - 1
+      const y = parseInt(year, 10)
+      if (!isNaN(m) && !isNaN(y)) {
+        where.date = {
+          gte: new Date(y, m, 1),
+          lt: new Date(y, m + 1, 1),
+        }
       }
     }
 
     const attendances = await prisma.attendance.findMany({
-      where,
+      where: where as never,
       orderBy: { date: "asc" },
+      select: {
+        id: true,
+        date: true,
+        status: true,
+        isVerified: true,
+      },
     })
 
     const total = attendances.length
@@ -39,7 +52,8 @@ export async function GET(req: Request) {
       attendances,
       summary: { total, present, absent, leave, percentage },
     })
-  } catch {
+  } catch (err) {
+    logError("attendance", err)
     return NextResponse.json({ error: "Failed to fetch attendance" }, { status: 500 })
   }
 }

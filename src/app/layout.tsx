@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Playfair_Display } from "next/font/google"
 import { Toaster } from "sonner"
 import "./globals.css"
@@ -13,17 +13,47 @@ const playfair = Playfair_Display({
   variable: "--font-display",
 })
 
-export const metadata: Metadata = {
-  title: "ROAN | Multi-Branch Organization",
-  description: "ROAN - A multi-branch organization encompassing Guitar Academy, Culinary Arts, Gaming Studio, and Adventure Trails.",
-  keywords: ["ROAN", "Guitar Classes", "Music Academy", "Sufiaana Rasoi", "Infy-X", "Xplore Trails"],
+const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0A1628",
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export const metadata: Metadata = {
+  metadataBase: new URL(baseUrl),
+  title: {
+    default: "ROAN | Multi-Branch Organization",
+    template: "%s | ROAN",
+  },
+  description:
+    "ROAN - A premier multi-branch organization encompassing Guitar Academy, Culinary Arts, Gaming Studio, and Adventure Trails.",
+  keywords: [
+    "ROAN",
+    "Guitar Classes",
+    "Music Academy",
+    "Sufiaana Rasoi",
+    "Infy-X",
+    "Xplore Trails",
+    "Chandigarh",
+  ],
+  openGraph: {
+    title: "ROAN | Multi-Branch Organization",
+    description:
+      "Where passion meets excellence — music, culinary, gaming, and adventure under one roof.",
+    url: baseUrl,
+    siteName: "ROAN",
+    locale: "en_IN",
+    type: "website",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="dark">
       <body className={`${inter.variable} ${playfair.variable} font-sans antialiased`}>

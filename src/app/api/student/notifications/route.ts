@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { logError, requireApiRole } from "@/lib/api"
 
 export async function GET(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { session, error } = await requireApiRole()
+  if (error) return error
 
   const { searchParams } = new URL(req.url)
   const category = searchParams.get("category")
@@ -15,23 +15,22 @@ export async function GET(req: Request) {
       select: { role: true },
     })
 
-    const where = {
-      OR: [
-        { isPublic: true },
-        { targetUserId: session.user.id },
-        { targetRole: user?.role },
-      ] as never,
-      ...(category ? { category: category.toUpperCase() } : {}),
-    } as never
+    const where: Record<string, unknown> = {
+      OR: [{ isPublic: true }, { targetUserId: session.user.id }, { targetRole: user?.role }],
+    }
+    if (category) {
+      where.category = category.toUpperCase()
+    }
 
     const notifications = await prisma.notification.findMany({
-      where,
+      where: where as never,
       orderBy: { createdAt: "desc" },
       take: 50,
     })
 
     return NextResponse.json({ notifications })
-  } catch {
+  } catch (err) {
+    logError("notifications", err)
     return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 })
   }
 }

@@ -1,82 +1,96 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { enforceRateLimit, logError, requireApiRole } from "@/lib/api"
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { session, error } = await requireApiRole(["STUDENT"])
+  if (error) return error
 
   try {
     const student = await prisma.student.findUnique({
       where: { userId: session.user.id },
-      include: {
-        enrollments: {
-          include: { course: true, semester: true },
-        },
-      },
+      select: { id: true },
     })
-    if (!student) return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    if (!student) {
+      return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    }
 
-    const examSettings = await prisma.examSetting.findMany({
-      where: { isActive: true },
-      include: { course: true },
-      orderBy: { formDeadline: "asc" },
-    })
+    const [examSettings, applications, totalAttendances, presentAttendances, pendingFees] =
+      await Promise.all([
+        prisma.examSetting.findMany({
+          where: { isActive: true },
+          include: { course: { select: { name: true, code: true } } },
+          orderBy: { formDeadline: "asc" },
+        }),
+        prisma.examApplication.findMany({
+          where: { studentId: student.id },
+          include: {
+            examSetting: { include: { course: { select: { name: true } } } },
+            semester: { select: { name: true } },
+          },
+          orderBy: { submittedAt: "desc" },
+        }),
+        prisma.attendance.count({ where: { studentId: student.id } }),
+        prisma.attendance.count({
+          where: { studentId: student.id, status: "PRESENT" },
+        }),
+        prisma.fee.count({
+          where: { studentId: student.id, status: "PENDING" },
+        }),
+      ])
 
-    const applications = await prisma.examApplication.findMany({
-      where: { studentId: student.id },
-      include: {
-        examSetting: { include: { course: true } },
-        semester: true,
-      },
-      orderBy: { submittedAt: "desc" },
-    })
-
-    const totalAttendances = await prisma.attendance.count({ where: { studentId: student.id } })
-    const presentAttendances = await prisma.attendance.count({
-      where: { studentId: student.id, status: "PRESENT" },
-    })
     const attendancePct =
       totalAttendances > 0 ? Math.round((presentAttendances / totalAttendances) * 100) : 0
-
-    const pendingFees = await prisma.fee.findMany({
-      where: { studentId: student.id, status: "PENDING" },
-    })
 
     return NextResponse.json({
       examSettings,
       applications,
       eligibility: {
         attendancePct,
-        isEligible: attendancePct >= 75 && pendingFees.length === 0,
-        pendingFees: pendingFees.length,
+        isEligible: attendancePct >= 75 && pendingFees === 0,
+        pendingFees,
       },
     })
-  } catch {
+  } catch (err) {
+    logError("exam-form", err)
     return NextResponse.json({ error: "Failed to fetch exam form data" }, { status: 500 })
   }
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const { session, error } = await requireApiRole(["STUDENT"])
+  if (error) return error
+
+  const rateError = enforceRateLimit(req, "exam-apply", 10, 60_000)
+  if (rateError) return rateError
 
   try {
     const body = await req.json()
     const { examSettingId, semesterId } = body
 
-    if (!examSettingId) {
-      return NextResponse.json({ error: "Exam setting is required" }, { status: 400 })
+    if (!examSettingId || typeof examSettingId !== "string") {
+      return NextResponse.json({ error: "Exam setting ID is required" }, { status: 400 })
     }
 
-    const student = await prisma.student.findUnique({ where: { userId: session.user.id } })
-    if (!student) return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    const student = await prisma.student.findUnique({
+      where: { userId: session.user.id },
+      select: { id: true },
+    })
+    if (!student) {
+      return NextResponse.json({ error: "Student not found" }, { status: 404 })
+    }
 
     const existing = await prisma.examApplication.findUnique({
-      where: { studentId_examSettingId: { studentId: student.id, examSettingId } },
+      where: {
+        studentId_examSettingId: {
+          studentId: student.id,
+          examSettingId,
+        },
+      },
+      select: { id: true },
     })
     if (existing) {
-      return NextResponse.json({ error: "Already applied for this exam" }, { status: 400 })
+      return NextResponse.json({ error: "Already applied for this exam" }, { status: 409 })
     }
 
     const application = await prisma.examApplication.create({
@@ -88,8 +102,9 @@ export async function POST(req: Request) {
       },
     })
 
-    return NextResponse.json({ success: true, application })
-  } catch {
+    return NextResponse.json({ success: true, application }, { status: 201 })
+  } catch (err) {
+    logError("exam-form-submit", err)
     return NextResponse.json({ error: "Failed to submit exam form" }, { status: 500 })
   }
 }

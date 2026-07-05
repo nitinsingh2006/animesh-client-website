@@ -2,21 +2,22 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { NextRequest } from "next/server"
 import { apiError, parseJson } from "./api"
-import { z } from "zod/v4"
+import { z } from "zod"
 
 const testSchema = z.object({
   name: z.string(),
   email: z.string().email(),
 })
 
-test("apiError returns correct JSON error response", () => {
+test("apiError returns correct status code", () => {
   const res = apiError("Not found", 404)
   assert.equal(res.status, 404)
 })
 
-test("apiError includes details when provided", () => {
-  const res = apiError("Validation failed", 422, { field: "email" })
-  assert.equal(res.status, 422)
+test("apiError includes Cache-Control header", () => {
+  const res = apiError("Error", 500)
+  const cc = res.headers.get("Cache-Control")
+  assert.ok(cc?.includes("no-store"))
 })
 
 test("parseJson accepts valid data", async () => {

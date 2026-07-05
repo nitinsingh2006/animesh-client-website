@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
+import { logError, requireApiRole, createAuditLog } from "@/lib/api"
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const { error } = await requireApiRole(["SUPER_ADMIN"])
+  if (error) return error
 
   try {
     const users = await prisma.user.findMany({
@@ -23,49 +21,77 @@ export async function GET() {
     })
 
     return NextResponse.json({ users })
-  } catch {
+  } catch (err) {
+    logError("admin-users", err)
     return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 })
   }
 }
 
 export async function PATCH(req: Request) {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const { session, error } = await requireApiRole(["SUPER_ADMIN"])
+  if (error) return error
 
   try {
-    const { id, isActive, name, role } = await req.json()
+    const body = await req.json()
+    const { id, isActive, name, role } = body
+
+    if (!id || typeof id !== "string") {
+      return NextResponse.json({ error: "User ID is required" }, { status: 400 })
+    }
 
     const updateData: Record<string, unknown> = {}
-    if (isActive !== undefined) updateData.isActive = isActive
+    if (typeof isActive === "boolean") updateData.isActive = isActive
     if (name !== undefined) updateData.name = name
     if (role !== undefined) updateData.role = role
 
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json({ error: "No fields to update" }, { status: 400 })
+    }
+
     await prisma.user.update({ where: { id }, data: updateData as never })
 
+    await createAuditLog({
+      userId: session.user.id,
+      action: "UPDATE_USER",
+      entity: "User",
+      entityId: id,
+      details: JSON.stringify(updateData),
+    })
+
     return NextResponse.json({ success: true })
-  } catch {
+  } catch (err) {
+    logError("admin-users-patch", err)
     return NextResponse.json({ error: "Failed to update user" }, { status: 500 })
   }
 }
 
 export async function DELETE(req: Request) {
-  const session = await auth()
-  if (!session?.user || session.user.role !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const { session, error } = await requireApiRole(["SUPER_ADMIN"])
+  if (error) return error
 
   try {
     const { searchParams } = new URL(req.url)
     const id = searchParams.get("id")
 
-    if (!id) return NextResponse.json({ error: "User ID is required" }, { status: 400 })
+    if (!id) {
+      return NextResponse.json({ error: "User ID is required" }, { status: 400 })
+    }
 
-    await prisma.user.update({ where: { id }, data: { isActive: false } })
+    await prisma.user.update({
+      where: { id },
+      data: { isActive: false },
+    })
+
+    await createAuditLog({
+      userId: session.user.id,
+      action: "DEACTIVATE_USER",
+      entity: "User",
+      entityId: id,
+    })
 
     return NextResponse.json({ success: true })
-  } catch {
+  } catch (err) {
+    logError("admin-users-delete", err)
     return NextResponse.json({ error: "Failed to deactivate user" }, { status: 500 })
   }
 }
