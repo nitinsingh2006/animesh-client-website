@@ -30,7 +30,12 @@ export default function Assessments() {
             <thead>
               <tr className="border-b border-roan-border">
                 {["Student", "Mid Term (30)", "Internal (20)", "Final (50)", "Total"].map((h) => (
-                  <th key={h} className="text-left text-xs text-roan-slate font-medium uppercase tracking-wider px-3 py-3">{h}</th>
+                  <th
+                    key={h}
+                    className="text-left text-xs text-roan-slate font-medium uppercase tracking-wider px-3 py-3"
+                  >
+                    {h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -40,13 +45,17 @@ export default function Assessments() {
                 { name: "Priya Sharma", marks: ["20", "14", "38", "72"] },
                 { name: "Rahul Verma", marks: ["26", "18", "45", "89"] },
                 { name: "Sneha Patel", marks: ["18", "12", "35", "65"] },
-              ].map((student, i) => (
+              ].map((student) => (
                 <tr key={student.name} className="border-b border-roan-border/50 last:border-0">
                   <td className="px-3 py-3 text-sm text-roan-cream">{student.name}</td>
                   {student.marks.map((m, j) => (
                     <td key={j} className="px-3 py-3">
                       {j < 3 ? (
-                        <input type="number" defaultValue={m} className="w-20 px-3 py-1.5 bg-white/5 border border-roan-border rounded-lg text-sm text-roan-cream focus:outline-none focus:border-roan-gold/50" />
+                        <input
+                          type="number"
+                          defaultValue={m}
+                          className="w-20 px-3 py-1.5 bg-white/5 border border-roan-border rounded-lg text-sm text-roan-cream focus:outline-none focus:border-roan-gold/50"
+                        />
                       ) : (
                         <span className="text-sm font-medium text-roan-cream">{m}</span>
                       )}

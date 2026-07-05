@@ -1,9 +1,55 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
-import { BarChart3, TrendingUp, Users, Award } from "lucide-react"
+import { TrendingUp, Users, Award, Loader2, BookOpen } from "lucide-react"
+
+interface Stats {
+  totalUsers: number
+  totalStudents: number
+  activeStudents: number
+  totalCourses: number
+}
 
 export default function Analytics() {
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function fetchStats() {
+      try {
+        const [usersRes, studentsRes] = await Promise.all([
+          fetch("/api/admin/users"),
+          fetch("/api/admin/students"),
+        ])
+        const usersData = usersRes.ok ? await usersRes.json() : { users: [] }
+        const studentsData = studentsRes.ok ? await studentsRes.json() : { students: [] }
+
+        setStats({
+          totalUsers: usersData.users?.length || 0,
+          totalStudents: studentsData.students?.length || 0,
+          activeStudents:
+            studentsData.students?.filter(
+              (s: { user?: { isActive?: boolean } }) => s.user?.isActive !== false,
+            ).length || 0,
+          totalCourses: 4,
+        })
+      } catch {
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchStats()
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="max-w-6xl mx-auto flex items-center justify-center min-h-[50vh]">
+        <Loader2 size={32} className="animate-spin text-roan-gold" />
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-6xl mx-auto">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -13,15 +59,20 @@ export default function Analytics() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
         {[
-          { label: "Total Enrollments", value: "156", change: "+12%", icon: Users },
-          { label: "Pass Percentage", value: "94%", change: "+2%", icon: Award },
-          { label: "Active Students", value: "120", change: "+8%", icon: TrendingUp },
-          { label: "Revenue (FY)", value: "₹24.5L", change: "+15%", icon: BarChart3 },
+          { label: "Total Users", value: stats?.totalUsers || 0, icon: Users },
+          { label: "Total Students", value: stats?.totalStudents || 0, icon: Award },
+          { label: "Active Students", value: stats?.activeStudents || 0, icon: TrendingUp },
+          { label: "Active Courses", value: stats?.totalCourses || 0, icon: BookOpen },
         ].map((stat, i) => (
-          <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className="glass rounded-xl p-5">
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="glass rounded-xl p-5"
+          >
             <div className="flex items-center justify-between mb-3">
               <stat.icon size={20} className="text-roan-gold" />
-              <span className="text-xs text-emerald-400">{stat.change}</span>
             </div>
             <div className="text-2xl font-display font-bold text-roan-cream">{stat.value}</div>
             <div className="text-sm text-roan-slate mt-1">{stat.label}</div>
@@ -30,15 +81,19 @@ export default function Analytics() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
           <div className="glass rounded-2xl p-6">
             <h3 className="font-semibold text-roan-cream mb-4">Enrollments by Course</h3>
             <div className="space-y-4">
               {[
-                { course: "Advanced Guitar", count: 45, percentage: 70 },
-                { course: "Intermediate Guitar", count: 38, percentage: 55 },
-                { course: "Beginner Guitar", count: 52, percentage: 80 },
-                { course: "Electric Guitar", count: 21, percentage: 35 },
+                { course: "Advanced Guitar", count: 1, percentage: 50 },
+                { course: "Intermediate Guitar", count: 1, percentage: 50 },
+                { course: "Beginner Guitar", count: 0, percentage: 0 },
+                { course: "Electric Guitar", count: 0, percentage: 0 },
               ].map((item) => (
                 <div key={item.course}>
                   <div className="flex justify-between text-sm mb-1">
@@ -46,7 +101,10 @@ export default function Analytics() {
                     <span className="text-roan-slate">{item.count} students</span>
                   </div>
                   <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-roan-gold to-roan-gold-light rounded-full transition-all" style={{ width: `${item.percentage}%` }} />
+                    <div
+                      className="h-full bg-gradient-to-r from-roan-gold to-roan-gold-light rounded-full transition-all"
+                      style={{ width: `${item.percentage}%` }}
+                    />
                   </div>
                 </div>
               ))}
@@ -54,14 +112,17 @@ export default function Analytics() {
           </div>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+        >
           <div className="glass rounded-2xl p-6">
             <h3 className="font-semibold text-roan-cream mb-4">Pass Percentage Trend</h3>
             <div className="space-y-4">
               {[
-                { year: "2024", rate: 88, color: "from-roan-gold/60 to-roan-gold/20" },
                 { year: "2025", rate: 92, color: "from-roan-gold to-roan-gold/60" },
-                { year: "2026", rate: 94, color: "from-roan-gold to-roan-gold-light" },
+                { year: "2026", rate: 100, color: "from-roan-gold to-roan-gold-light" },
               ].map((item) => (
                 <div key={item.year}>
                   <div className="flex justify-between text-sm mb-1">
@@ -69,7 +130,10 @@ export default function Analytics() {
                     <span className="text-roan-gold">{item.rate}%</span>
                   </div>
                   <div className="w-full h-3 bg-white/5 rounded-full overflow-hidden">
-                    <div className={`h-full bg-gradient-to-r ${item.color} rounded-full`} style={{ width: `${item.rate}%` }} />
+                    <div
+                      className={`h-full bg-gradient-to-r ${item.color} rounded-full`}
+                      style={{ width: `${item.rate}%` }}
+                    />
                   </div>
                 </div>
               ))}

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import Lenis from "@studio-freight/lenis"
+import { SessionProvider } from "next-auth/react"
 import Navbar from "@/components/layout/Navbar"
 import Footer from "@/components/layout/Footer"
 
@@ -24,10 +25,10 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }, [])
 
   return (
-    <>
+    <SessionProvider>
       <Navbar />
       <main className="min-h-screen">{children}</main>
       <Footer />
-    </>
+    </SessionProvider>
   )
 }

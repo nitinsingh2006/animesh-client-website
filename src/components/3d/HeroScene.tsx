@@ -1,13 +1,19 @@
 "use client"
 
-import { Suspense, useRef, useMemo } from "react"
+import { Suspense, useRef, useState } from "react"
 import { Canvas, useFrame } from "@react-three/fiber"
-import { Float, MeshDistortMaterial, Environment, Lightformer, OrbitControls } from "@react-three/drei"
+import { Float, MeshDistortMaterial, Environment, Lightformer } from "@react-three/drei"
 import * as THREE from "three"
+
+function useRandomIds(count: number) {
+  const [ids] = useState(() => Array.from({ length: count }, () => Math.random()))
+  return ids
+}
 
 function GuitarShape({ mouse }: { mouse: React.MutableRefObject<{ x: number; y: number }> }) {
   const meshRef = useRef<THREE.Mesh>(null!)
   const groupRef = useRef<THREE.Group>(null!)
+  const randomIds = useRandomIds(6)
 
   useFrame((state) => {
     const t = state.clock.elapsedTime
@@ -20,12 +26,12 @@ function GuitarShape({ mouse }: { mouse: React.MutableRefObject<{ x: number; y: 
       groupRef.current.position.x = THREE.MathUtils.lerp(
         groupRef.current.position.x,
         mouse.current.x * 0.5,
-        0.05
+        0.05,
       )
       groupRef.current.position.y = THREE.MathUtils.lerp(
         groupRef.current.position.y,
         mouse.current.y * 0.5,
-        0.05
+        0.05,
       )
     }
   })
@@ -48,12 +54,17 @@ function GuitarShape({ mouse }: { mouse: React.MutableRefObject<{ x: number; y: 
       </Float>
 
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Float key={i} speed={1.5 + Math.random()} rotationIntensity={0.2} floatIntensity={0.5}>
+        <Float
+          key={i}
+          speed={1.5 + randomIds[i] * 0.5}
+          rotationIntensity={0.2}
+          floatIntensity={0.5}
+        >
           <mesh
             position={[
               Math.sin((i / 6) * Math.PI * 2) * 3.5,
               Math.cos((i / 6) * Math.PI * 2) * 3.5,
-              -1 + Math.random(),
+              -1 + randomIds[i],
             ]}
           >
             <sphereGeometry args={[0.06, 16, 16]} />
@@ -67,7 +78,7 @@ function GuitarShape({ mouse }: { mouse: React.MutableRefObject<{ x: number; y: 
 
 function Particles() {
   const count = 200
-  const positions = useMemo(() => {
+  const [positions] = useState(() => {
     const pos = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 15
@@ -75,7 +86,7 @@ function Particles() {
       pos[i * 3 + 2] = (Math.random() - 0.5) * 15
     }
     return pos
-  }, [])
+  })
 
   const ref = useRef<THREE.Points>(null!)
 
@@ -89,18 +100,9 @@ function Particles() {
   return (
     <points ref={ref}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial
-        size={0.03}
-        color="#C8A84E"
-        transparent
-        opacity={0.6}
-        sizeAttenuation
-      />
+      <pointsMaterial size={0.03} color="#C8A84E" transparent opacity={0.6} sizeAttenuation />
     </points>
   )
 }
@@ -121,7 +123,13 @@ export default function HeroScene() {
           <ambientLight intensity={0.5} />
           <directionalLight position={[5, 5, 5]} intensity={1} />
           <pointLight position={[-5, -5, -5]} intensity={0.5} color="#C8A84E" />
-          <spotLight position={[0, 5, 5]} angle={0.3} penumbra={1} intensity={0.8} color="#C8A84E" />
+          <spotLight
+            position={[0, 5, 5]}
+            angle={0.3}
+            penumbra={1}
+            intensity={0.8}
+            color="#C8A84E"
+          />
 
           <GuitarShape mouse={mouse} />
           <Particles />

@@ -1,21 +1,22 @@
 import { DefaultSession, DefaultUser } from "next-auth"
+import type { AppRole } from "@/lib/roles"
 
 declare module "next-auth" {
   interface Session {
     user: {
       id: string
-      role: string
+      role: AppRole
     } & DefaultSession["user"]
   }
 
   interface User extends DefaultUser {
-    role: string
+    role: AppRole
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
-    role: string
+    role: AppRole
     id: string
   }
 }

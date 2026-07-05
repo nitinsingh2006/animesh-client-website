@@ -1,14 +1,44 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { CheckCircle, DollarSign } from "lucide-react"
+import { CheckCircle } from "lucide-react"
 
 const feeRecords = [
-  { name: "Arjun Mehta", enrollment: "ROAN-GC-2026-0001", fee: "₹35,000", due: "20 Jul 2026", status: "Cleared" },
-  { name: "Priya Sharma", enrollment: "ROAN-GC-2026-0002", fee: "₹20,000", due: "20 Jul 2026", status: "Pending" },
-  { name: "Rahul Verma", enrollment: "ROAN-GC-2026-0003", fee: "₹15,000", due: "20 Jul 2026", status: "Cleared" },
-  { name: "Sneha Patel", enrollment: "ROAN-GC-2026-0004", fee: "₹35,000", due: "20 Jul 2026", status: "Pending" },
-  { name: "Vikram Singh", enrollment: "ROAN-GC-2026-0005", fee: "₹22,000", due: "20 Jul 2026", status: "Cleared" },
+  {
+    name: "Arjun Mehta",
+    enrollment: "ROAN-GC-2026-0001",
+    fee: "₹35,000",
+    due: "20 Jul 2026",
+    status: "Cleared",
+  },
+  {
+    name: "Priya Sharma",
+    enrollment: "ROAN-GC-2026-0002",
+    fee: "₹20,000",
+    due: "20 Jul 2026",
+    status: "Pending",
+  },
+  {
+    name: "Rahul Verma",
+    enrollment: "ROAN-GC-2026-0003",
+    fee: "₹15,000",
+    due: "20 Jul 2026",
+    status: "Cleared",
+  },
+  {
+    name: "Sneha Patel",
+    enrollment: "ROAN-GC-2026-0004",
+    fee: "₹35,000",
+    due: "20 Jul 2026",
+    status: "Pending",
+  },
+  {
+    name: "Vikram Singh",
+    enrollment: "ROAN-GC-2026-0005",
+    fee: "₹22,000",
+    due: "20 Jul 2026",
+    status: "Cleared",
+  },
 ]
 
 export default function FeeStatus() {
@@ -24,9 +54,16 @@ export default function FeeStatus() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-roan-border">
-                {["Student", "Enrollment", "Fee Amount", "Due Date", "Status", "Action"].map((h) => (
-                  <th key={h} className="text-left text-xs text-roan-slate font-medium uppercase tracking-wider px-4 py-4">{h}</th>
-                ))}
+                {["Student", "Enrollment", "Fee Amount", "Due Date", "Status", "Action"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      className="text-left text-xs text-roan-slate font-medium uppercase tracking-wider px-4 py-4"
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
               </tr>
             </thead>
             <tbody>
@@ -37,13 +74,20 @@ export default function FeeStatus() {
                   <td className="px-4 py-4 text-sm text-roan-cream">{r.fee}</td>
                   <td className="px-4 py-4 text-sm text-roan-slate">{r.due}</td>
                   <td className="px-4 py-4">
-                    <span className={`text-sm px-3 py-1 rounded-full ${
-                      r.status === "Cleared" ? "text-emerald-400 bg-emerald-400/10" : "text-amber-400 bg-amber-400/10"
-                    }`}>{r.status}</span>
+                    <span
+                      className={`text-sm px-3 py-1 rounded-full ${
+                        r.status === "Cleared"
+                          ? "text-emerald-400 bg-emerald-400/10"
+                          : "text-amber-400 bg-amber-400/10"
+                      }`}
+                    >
+                      {r.status}
+                    </span>
                   </td>
                   <td className="px-4 py-4">
                     <button className="text-sm text-roan-gold hover:underline flex items-center gap-1">
-                      <CheckCircle size={14} /> {r.status === "Cleared" ? "Verified" : "Mark Cleared"}
+                      <CheckCircle size={14} />{" "}
+                      {r.status === "Cleared" ? "Verified" : "Mark Cleared"}
                     </button>
                   </td>
                 </tr>

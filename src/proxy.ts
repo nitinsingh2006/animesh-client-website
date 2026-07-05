@@ -1,31 +1,38 @@
+import { auth } from "@/lib/auth"
+import { canAccessRolePath, getRequiredRole, getRoleHome } from "@/lib/roles"
 import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
 
-const protectedPaths = [
-  "/guitar-classes/portal/student",
-  "/guitar-classes/portal/faculty",
-  "/guitar-classes/portal/institute",
-  "/guitar-classes/portal/university",
-  "/guitar-classes/portal/admin",
-]
+function getActualOrigin(req: Request) {
+  const proto = req.headers.get("x-forwarded-proto") ?? "https"
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "localhost:3000"
+  return `${proto}://${host}`
+}
 
-export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
+export default auth((req) => {
+  const isLoggedIn = !!req.auth
+  const role = req.auth?.user?.role
+  const path = req.nextUrl.pathname
+  const origin = getActualOrigin(req)
+  const requiredRole = getRequiredRole(path)
 
-  const isProtected = protectedPaths.some((p) => pathname.startsWith(p))
-  if (!isProtected) return NextResponse.next()
-
-  const token = request.cookies.get("next-auth.session-token")?.value ||
-                request.cookies.get("__Secure-next-auth.session-token")?.value
-
-  if (!token) {
-    const loginUrl = new URL("/guitar-classes/login", request.url)
-    loginUrl.searchParams.set("callbackUrl", pathname)
+  if (requiredRole && !isLoggedIn) {
+    const loginUrl = new URL("/guitar-classes/login", origin)
+    loginUrl.searchParams.set("callbackUrl", path)
     return NextResponse.redirect(loginUrl)
   }
 
+  if (requiredRole && !canAccessRolePath(role, path)) {
+    const redirectUrl = new URL(getRoleHome(role), origin)
+    redirectUrl.searchParams.set("error", "unauthorized")
+    return NextResponse.redirect(redirectUrl)
+  }
+
+  if (isLoggedIn && (path === "/guitar-classes/login" || path === "/guitar-classes/register")) {
+    return NextResponse.redirect(new URL(getRoleHome(role), origin))
+  }
+
   return NextResponse.next()
-}
+})
 
 export const config = {
   matcher: [

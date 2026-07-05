@@ -1,0 +1,45 @@
+
+================================================================================
+ERROR LOGGED: 2026-07-05T15:43:31.000Z
+================================================================================
+Error Name: Error
+Error Message: Missing authorization code
+
+Stack Trace:
+Error: Missing authorization code
+    at Server.<anonymous> (file:///C:/Users/NITIN/AppData/Roaming/npm/node_modules/bobshell/bundle/bob.js:2088:209)
+    at Server.emit (node:events:508:28)
+    at parserOnIncoming (node:_http_server:1210:12)
+    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)
+================================================================================
+
+
+================================================================================
+ERROR LOGGED: 2026-07-05T15:44:46.509Z
+================================================================================
+Error Name: Error
+Error Message: Missing authorization code
+
+Stack Trace:
+Error: Missing authorization code
+    at Server.<anonymous> (file:///C:/Users/NITIN/AppData/Roaming/npm/node_modules/bobshell/bundle/bob.js:2088:209)
+    at Server.emit (node:events:508:28)
+    at parserOnIncoming (node:_http_server:1210:12)
+    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)
+================================================================================
+
+
+================================================================================
+ERROR LOGGED: 2026-07-05T15:46:00.481Z
+================================================================================
+Error Name: Error
+Error Message: Missing authorization code
+
+Stack Trace:
+Error: Missing authorization code
+    at Server.<anonymous> (file:///C:/Users/NITIN/AppData/Roaming/npm/node_modules/bobshell/bundle/bob.js:2088:209)
+    at Server.emit (node:events:508:28)
+    at parserOnIncoming (node:_http_server:1210:12)
+    at HTTPParser.parserOnHeadersComplete (node:_http_common:125:17)
+================================================================================
+

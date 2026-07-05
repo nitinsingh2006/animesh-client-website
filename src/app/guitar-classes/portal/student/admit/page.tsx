@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Download, FileText, AlertCircle } from "lucide-react"
+import { Download, AlertCircle } from "lucide-react"
 
 export default function AdmitCard() {
   return (
@@ -16,7 +16,9 @@ export default function AdmitCard() {
           <AlertCircle size={18} className="text-emerald-400 mt-0.5" />
           <div>
             <div className="text-sm font-medium text-emerald-400">Eligible for Examination</div>
-            <div className="text-xs text-roan-slate mt-1">All requirements met. You can download your admit card.</div>
+            <div className="text-xs text-roan-slate mt-1">
+              All requirements met. You can download your admit card.
+            </div>
           </div>
         </div>
 
@@ -26,7 +28,9 @@ export default function AdmitCard() {
               <span className="text-xl font-bold text-roan-navy">R</span>
             </div>
             <div>
-              <h3 className="font-display font-bold text-roan-cream text-lg">ROAN Guitar Academy</h3>
+              <h3 className="font-display font-bold text-roan-cream text-lg">
+                ROAN Guitar Academy
+              </h3>
               <p className="text-sm text-roan-slate">End Semester Examination - July 2026</p>
             </div>
           </div>

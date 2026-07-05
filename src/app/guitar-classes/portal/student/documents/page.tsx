@@ -1,19 +1,21 @@
 "use client"
 
-import { useState } from "react"
 import { motion } from "framer-motion"
 import { Upload, FileText, CheckCircle, XCircle, AlertCircle } from "lucide-react"
 
 const documents = [
   { name: "ID Proof (Aadhaar)", status: "Verified", icon: CheckCircle, color: "text-emerald-400" },
   { name: "Photograph", status: "Pending", icon: AlertCircle, color: "text-amber-400" },
-  { name: "Previous Certificates", status: "Not Uploaded", icon: XCircle, color: "text-roan-slate" },
+  {
+    name: "Previous Certificates",
+    status: "Not Uploaded",
+    icon: XCircle,
+    color: "text-roan-slate",
+  },
   { name: "Address Proof", status: "Not Uploaded", icon: XCircle, color: "text-roan-slate" },
 ]
 
 export default function Documents() {
-  const [file, setFile] = useState<File | null>(null)
-
   return (
     <div className="max-w-4xl mx-auto">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -53,7 +55,8 @@ export default function Documents() {
                   <div className="flex-1">
                     <div className="text-sm text-roan-cream">{doc.name}</div>
                     <div className={`text-xs flex items-center gap-1 mt-0.5 ${doc.color}`}>
-                      <doc.icon size={12} />{doc.status}
+                      <doc.icon size={12} />
+                      {doc.status}
                     </div>
                   </div>
                 </div>
